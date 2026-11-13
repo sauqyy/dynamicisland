@@ -51,7 +51,7 @@ import { Rail } from './island/Rail'
 import { MascotEyes } from './mascot/MascotEyes'
 import { AstraChatWidget } from './widgets/AstraChatWidget'
 import { AssistantCard, assistantShape } from './widgets/AssistantCard'
-import { useAssistant } from './lib/useAssistant'
+import { bindKey, useAssistant } from './lib/useAssistant'
 import { loadNeural } from './lib/neuralVoice'
 import { demoStt, loadStt, setSttModel, sttDeferred, useSttStatus } from './lib/speechToText'
 import { llmInstalled, loadLlm } from './lib/localBrain'
@@ -886,6 +886,16 @@ export default function App() {
     describePaths(DEFAULT_APPS).then(addApps).catch(() => {})
   }, [addApps])
 
+  // Ctrl+Shift+N opens Notes from anywhere.
+  useEffect(() => {
+    if (!IS_TAURI) return
+    return bindKey('Control+Shift+N', (e) => {
+      if (e.state !== 'Pressed') return
+      setExpanded(true)
+      setTab('notes')
+    })
+  }, [])
+
   // Files dragged onto the island: open it on the shelf (or the apps page) and collect them.
   useEffect(() => {
     if (!IS_TAURI) return
@@ -1176,9 +1186,9 @@ export default function App() {
         return voiceRows ? { w: 360, h: 30 + 12 + voiceRows * 28, r: 16 } : { w: 360, h: 30, r: 12 }
       case 'peek':
         if (dlRows) return { w: 460, h: 14 + dlRows * 28, r: 18 }
-        return { w: peekW, h: 32, r: 12 }
+        return { w: peekW, h: 44, r: 16 }
       default:
-        return { w: idleW, h: 28, r: 10 }
+        return { w: idleW, h: 40, r: 14 }
     }
   }, [mode, fs, settings.scale, expandedHeight, settings.cardW, idleW, peekW, updating, alert?.kind, alert?.avatar, alert?.nowPlaying, voiceRows, dlRows, assistant.state.phase, assistant.state.heard, asLen, assistant.state.actions.length])
 
