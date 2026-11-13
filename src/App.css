@@ -9591,3 +9591,99 @@ button.soc-row:hover {
   font-size: 12.5px;
   color: var(--text-2);
 }
+
+/* ---------- profile rework: banner hero, grouped sections ---------- */
+.profile-card.hero {
+  position: relative;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0 14px 16px;
+  overflow: hidden;
+  text-align: center;
+}
+.hero-banner,
+.pv-banner {
+  align-self: stretch;
+  flex: none;
+  height: 64px;
+  margin: 0 -14px;
+  background:
+    radial-gradient(120% 140% at 15% 0%, color-mix(in srgb, var(--hero) 85%, #fff) 0%, transparent 60%),
+    linear-gradient(135deg, var(--hero), color-mix(in srgb, var(--hero) 40%, #000));
+  opacity: 0.9;
+}
+.profile-card.hero .avatar-edit {
+  margin-top: -46px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px var(--island-bg), 0 6px 18px rgb(0 0 0 / 0.35);
+}
+.profile-card.hero .profile-id {
+  align-items: center;
+  margin-top: 6px;
+}
+.profile-card.hero .profile-id b {
+  font-size: 18px;
+}
+.profile-card.hero .profile-status {
+  margin-top: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgb(var(--fg-rgb) / 0.1);
+}
+.hero-out {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: rgb(0 0 0 / 0.35);
+  backdrop-filter: blur(6px);
+}
+.field.sect {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgb(var(--fg-rgb) / 0.06);
+}
+.profile-edit .share-row {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgb(var(--fg-rgb) / 0.06);
+}
+
+/* someone else's profile */
+.profile-view {
+  justify-content: flex-start;
+  padding: 0 24px 12px;
+  gap: 4px;
+}
+.pv-banner {
+  align-self: stretch;
+  margin: 0 -24px;
+  height: 52px;
+}
+.pv-face {
+  margin-top: -34px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px var(--island-bg), 0 8px 22px rgb(0 0 0 / 0.4);
+}
+.pv-presence {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgb(var(--fg-rgb) / 0.1);
+}
+.pv-status,
+.pv-activity {
+  padding: 5px 12px;
+  border-radius: 12px;
+  background: rgb(var(--fg-rgb) / 0.07);
+}
+.pv-activity::before {
+  content: '♪ ';
+  opacity: 0.7;
+}
+.profile-view .pv-msg {
+  align-self: stretch;
+  margin-top: 4px;
+}

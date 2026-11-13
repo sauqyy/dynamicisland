@@ -387,7 +387,13 @@ function Editor({ auth, settings, update, onHold }: Props) {
 
   return (
     <div className="profile-edit" ref={root}>
-      <div className="profile-card">
+      <div className="profile-card hero" style={{ ['--hero' as string]: color }}>
+        <div className="hero-banner" aria-hidden />
+        {p && (
+          <button className="chip hero-out" data-cuelume-close onClick={auth.signOut}>
+            Sign out
+          </button>
+        )}
         <div className="avatar-edit">
           <Avatar profile={{ avatar_emoji: emoji, avatar_color: color, avatar_url: photo }} size={92} presence={p ? presenceOf(p) : undefined} />
           <div className="avatar-overlay">
@@ -460,11 +466,6 @@ function Editor({ auth, settings, update, onHold }: Props) {
           {status.trim() && <span className="profile-status">{status.trim()}</span>}
           <small>{auth.user?.email}</small>
         </div>
-        {p && (
-          <button className="chip" data-cuelume-close onClick={auth.signOut}>
-            Sign out
-          </button>
-        )}
       </div>
 
       {source && cropping && <PhotoCropper source={source} crop={crop} onChange={setCrop} onDone={() => setCropping(false)} />}
@@ -681,7 +682,7 @@ function Editor({ auth, settings, update, onHold }: Props) {
       )}
 
       {p && (
-        <div className="field">
+        <div className="field sect">
           <label>Availability</label>
           <div className="presence-grid" role="radiogroup">
             {PRESENCES.map((o) => (
@@ -710,7 +711,7 @@ function Editor({ auth, settings, update, onHold }: Props) {
       )}
 
 
-      <div className="field">
+      <div className="field sect">
         <label>Status</label>
         <StatusField value={status} onChange={setStatus} />
       </div>

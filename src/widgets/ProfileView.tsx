@@ -85,36 +85,42 @@ export function ProfileView({ profile, activity, onMessage, onClose }: Props) {
   }
 
   return (
-    <div className={`profile-view ${closing ? 'closing' : ''}`} onClick={(e) => e.stopPropagation()}>
+    <div className={`profile-view ${closing ? 'closing' : ''}`} style={{ ['--hero' as string]: profile.avatar_color || '#6366f1' }} onClick={(e) => e.stopPropagation()}>
+      <div className="pv-banner" aria-hidden />
       <button className="x pv-close" aria-label="Close profile" data-cuelume-close onClick={() => leave(onClose)}>
         ×
       </button>
-      {profile.avatar_url ? (
-        <button
-          type="button"
-          className="pv-photo"
-          title="View full size"
-          aria-label="View profile picture full size"
-          data-cuelume-tap
-          onClick={() => {
-            play('navigate')
-            setZoom(true)
-          }}
-        >
-          <Avatar profile={profile} size={96} presence={shown} />
-        </button>
-      ) : (
-        <Avatar profile={profile} size={96} presence={shown} />
-      )}
+      <div className="pv-face">
+        {profile.avatar_url ? (
+          <button
+            type="button"
+            className="pv-photo"
+            title="View full size"
+            aria-label="View profile picture full size"
+            data-cuelume-tap
+            onClick={() => {
+              play('navigate')
+              setZoom(true)
+            }}
+          >
+            <Avatar profile={profile} size={72} presence={shown} />
+          </button>
+        ) : (
+          <Avatar profile={profile} size={72} presence={shown} />
+        )}
+      </div>
       <div className="pv-name">
         <b>{name}</b>
         {profile.display_name && <small className="handle">@{profile.username}</small>}
       </div>
-      <small className={`pv-presence ${shown}`}>{SHOWN_LABEL[shown]}</small>
+      <small className={`pv-presence ${shown}`}>
+        <i className={`presence-dot inline ${shown}`} />
+        {SHOWN_LABEL[shown]}
+      </small>
       {profile.status && <p className="pv-status">{profile.status}</p>}
       {activity && <p className="pv-activity">{activity}</p>}
       {onMessage && (
-        <button className="pill-btn" data-cuelume-navigate onClick={() => leave(onMessage)}>
+        <button className="pill-btn pv-msg" data-cuelume-navigate onClick={() => leave(onMessage)}>
           Message
         </button>
       )}
