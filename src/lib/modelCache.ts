@@ -19,6 +19,11 @@ const fileName = (url: string) => `${url.replace(/^https?:\/\//, '').replace(/[^
 
 const folder = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('models', { create: true })
 
+/** the addresses that were read from disk rather than downloaded */
+const hits = new Set<string>()
+/** Was this model file (as the progress callback names it) read from disk? transformers.js reports progress for those too, so it is not proof of a download. */
+export const servedFromDisk = (file: string) => [...hits].some((u) => u.endsWith(`/${file}`))
+
 /** Call once at the top of each worker that loads a model. */
 export function useDiskCache() {
   env.useCustomCache = true
@@ -26,6 +31,7 @@ export function useDiskCache() {
     async match(request: string) {
       try {
         const file = await (await (await folder()).getFileHandle(fileName(request))).getFile()
+        hits.add(request)
         return new Response(file, { headers: { 'content-length': String(file.size) } })
       } catch {
         return undefined

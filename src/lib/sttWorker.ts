@@ -1,6 +1,6 @@
 /// Speech recognition (Whisper) off the main thread, so listening never freezes the island.
 import { pipeline } from '@huggingface/transformers'
-import { useDiskCache } from './modelCache'
+import { servedFromDisk, useDiskCache } from './modelCache'
 
 useDiskCache()
 
@@ -30,7 +30,8 @@ async function load(key: string) {
   const spec = MODELS[key] ?? MODELS.small
   const files = new Map<string, number>()
   const progress_callback = (p: { status?: string; file?: string; loaded?: number; total?: number }) => {
-    if (p.status === 'progress' && p.file && p.total) {
+    // a file read from disk reports progress too, but that is not a download and must not show as one
+    if (p.status === 'progress' && p.file && p.total && !servedFromDisk(p.file)) {
       files.set(p.file, (p.loaded ?? 0) / p.total)
       // the sizes differ a lot per file, so the average of the files seen so far is a fair overall progress
       const v = [...files.values()]
