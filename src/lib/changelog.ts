@@ -10,6 +10,8 @@ export const CHANGELOG: Release[] = [
     version: '0.9.3',
     title: 'Lighter and quieter',
     items: [
+      'Your profile and your friends’ profiles get a banner at the top, with their details grouped below.',
+      'The island is a little taller when it rests and when it peeks.',
       'The island uses much less power while music plays, and copying a picture no longer keeps it busy.',
       'Speech recognition no longer shows a download every time the app starts once it is on your computer.',
     ],
