@@ -7,6 +7,16 @@ export interface Release {
 /** Newest first. Add an entry here when you bump the version; it shows once in the island after the update installs. */
 export const CHANGELOG: Release[] = [
   {
+    version: '0.9.4',
+    title: 'Focus you can see',
+    items: [
+      'The island flashes in the phase colour when a focus session or a break begins, with a flame for focus and a moon for breaks.',
+      'In lyrics mode, hovering the island shows the cover and the lines around the one being sung.',
+      'The profile header is simpler, with a smaller picture.',
+      'Opening Settings from the gear now closes the island.',
+    ],
+  },
+  {
     version: '0.9.3',
     title: 'Lighter and quieter',
     items: [
