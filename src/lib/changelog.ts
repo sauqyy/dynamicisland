@@ -7,6 +7,14 @@ export interface Release {
 /** Newest first. Add an entry here when you bump the version; it shows once in the island after the update installs. */
 export const CHANGELOG: Release[] = [
   {
+    version: '0.9.3',
+    title: 'Lighter and quieter',
+    items: [
+      'The island uses much less power while music plays, and copying a picture no longer keeps it busy.',
+      'Speech recognition no longer shows a download every time the app starts once it is on your computer.',
+    ],
+  },
+  {
     version: '0.9.2',
     title: 'Empty pages that show the way',
     items: [
