@@ -7,6 +7,13 @@ export interface Release {
 /** Newest first. Add an entry here when you bump the version; it shows once in the island after the update installs. */
 export const CHANGELOG: Release[] = [
   {
+    version: '0.9.5',
+    title: 'Lyrics while you focus',
+    items: [
+      'New option in Settings > Pill: Lyrics during Pomodoro. While a focus session or a break runs, the island shows the lyric line next to the phase and the time left.',
+    ],
+  },
+  {
     version: '0.9.4',
     title: 'Focus you can see',
     items: [
