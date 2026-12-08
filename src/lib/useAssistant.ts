@@ -69,7 +69,7 @@ export const useHotkeyStatus = () =>
 
 let keyQueue: Promise<void> = Promise.resolve()
 /** Binds a global shortcut. Bindings are applied one after another, and the latest one always wins. */
-function bindKey(accel: string, handler: (e: { state: string }) => void, report = false): () => void {
+export function bindKey(accel: string, handler: (e: { state: string }) => void, report = false): () => void {
   let live = true
   keyQueue = keyQueue.then(async () => {
     if (!live) return
