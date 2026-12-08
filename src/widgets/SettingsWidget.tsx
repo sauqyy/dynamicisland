@@ -723,6 +723,13 @@ export function SettingsWidget({ settings, update, updater, fullscreen, onFullsc
           <Segmented<IdleDisplay> options={[['clock', 'Clock'], ['lyrics', 'Lyrics'], ['weather', 'Weather'], ['deadline', 'Deadline']]} value={settings.idle} onPick={(idle) => update({ idle })} />
         </div>
         <div className="row">
+          <span>
+            Lyrics during Pomodoro
+            <small className="set-note block">While a focus session or a break runs and a song with lyrics plays, the pill shows the lyric line next to the phase and the time left</small>
+          </span>
+          <Toggle on={settings.pomoLyrics} onChange={(v) => update({ pomoLyrics: v })} />
+        </div>
+        <div className="row">
           <span>Equalizer while playing</span>
           <Toggle on={settings.idleBars} onChange={(v) => update({ idleBars: v })} />
         </div>

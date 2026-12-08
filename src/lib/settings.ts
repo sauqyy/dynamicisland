@@ -50,6 +50,8 @@ export interface Settings {
   idleBars: boolean
   /** mute message and call alerts while a focus session runs */
   focusMute: boolean
+  /** during a Pomodoro, the pill shows the lyric line next to the phase and the time left (instead of only the timer) */
+  pomoLyrics: boolean
   /** count down to the next class in the pill, and go quiet while it is on */
   classPill: boolean
   classMode: boolean
@@ -329,6 +331,7 @@ const DEFAULTS: Settings = {
   idle: 'lyrics',
   idleBars: true,
   focusMute: true,
+  pomoLyrics: false,
   classPill: true,
   classMode: true,
   deadlineAlert: true,

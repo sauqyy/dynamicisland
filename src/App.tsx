@@ -1061,16 +1061,18 @@ export default function App() {
 
   // what the pill says about studying, most pressing first: the running session, the class on now, a class about to start,
   // a deadline a few hours away, a class later today. `key` stays the same while the text ticks, so the line does not re-animate.
-  const studyStatus = useMemo((): { text: string; key: string; kind: 'study' | 'class' | 'urgent' } | null => {
+  const studyStatus = useMemo((): { text: string; key: string; kind: 'study' | 'class' | 'urgent'; head?: string; clock?: string } | null => {
     if (study && timer) {
       const left = Math.max(0, Math.ceil((timer.endsAt - now) / 1000))
       const clockLeft = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`
       const what = study.label === DEFAULT_LABEL ? (study.gid ? 'Studying together' : 'Focus') : study.label
-      return { text: `${study.gid ? '📚' : '🍅'} ${what} · ${clockLeft}`, key: `study-${study.startedAt}`, kind: 'study' }
+      const head = `${study.gid ? '📚' : '🍅'} ${what}`
+      return { text: `${head} · ${clockLeft}`, key: `study-${study.startedAt}`, kind: 'study', head, clock: clockLeft }
     }
     if (pomo && timer && pomo.phase !== 'focus') {
       const left = Math.max(0, Math.ceil((timer.endsAt - now) / 1000))
-      return { text: `☕ Break · ${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`, key: `break-${pomo.done}`, kind: 'study' }
+      const clockLeft = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`
+      return { text: `☕ Break · ${clockLeft}`, key: `break-${pomo.done}`, kind: 'study', head: '☕ Break', clock: clockLeft }
     }
     if (settings.classPill && cls.current && cls.endsIn !== undefined) {
       return { text: `🎓 ${cls.current.title}${cls.current.room ? ` · ${cls.current.room}` : ''} · ${cls.endsIn}m left`, key: `class-${cls.current.id}`, kind: 'class' }
@@ -1098,7 +1100,9 @@ export default function App() {
   const clock = clockText(d, settings.clock24)
   // while music plays the pill carries the album art and the waveform around its text:
   // the lyric line when the pill shows lyrics, otherwise the weather or the clock
-  const live = playing && track ? idleText || clock : ''
+  // a Pomodoro with a song that has lyrics: the pill can carry both, the phase and time left beside the lyric line
+  const pomoLyric = settings.pomoLyrics && studyStatus?.kind === 'study' && !!studyStatus.head && showLyricPeek && !!track
+  const live = playing && track ? (pomoLyric ? `${studyStatus!.head} ${studyStatus!.clock} · ${lyricText}` : idleText || clock) : ''
   const peekText = playing && track ? lyricText || `${track.title} · ${track.artist}` : ''
   // in lyrics mode hovering the pill opens a taller one: the cover and the lines around the current one
   const lyricCard = settings.idle === 'lyrics' && showLyricPeek
@@ -2006,7 +2010,17 @@ export default function App() {
       <div className="live">
         <Art track={track} size={22} />
         {weatherGlyph}
-        <LiveText text={live} k={studyStatus ? studyStatus.key : idleLyric ? lyricIdx : live} />
+        {pomoLyric ? (
+          <>
+            <span className={`pomo-tag ${pomo?.phase && pomo.phase !== 'focus' ? 'is-break' : ''}`}>
+              <WithIcons text={studyStatus!.head!} size={14} />
+              <b>{studyStatus!.clock}</b>
+            </span>
+            <LiveText text={lyricText} k={lyricIdx} />
+          </>
+        ) : (
+          <LiveText text={live} k={studyStatus ? studyStatus.key : idleLyric ? lyricIdx : live} />
+        )}
         {(unreadCount > 0 || privacy.camera || privacy.mic) && (
           <span className="live-dots">
             
