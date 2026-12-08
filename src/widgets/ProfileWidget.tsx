@@ -387,15 +387,14 @@ function Editor({ auth, settings, update, onHold }: Props) {
 
   return (
     <div className="profile-edit" ref={root}>
-      <div className="profile-card hero" style={{ ['--hero' as string]: color }}>
-        <div className="hero-banner" aria-hidden />
+      <div className="profile-card hero">
         {p && (
           <button className="chip hero-out" data-cuelume-close onClick={auth.signOut}>
             Sign out
           </button>
         )}
         <div className="avatar-edit">
-          <Avatar profile={{ avatar_emoji: emoji, avatar_color: color, avatar_url: photo }} size={92} presence={p ? presenceOf(p) : undefined} />
+          <Avatar profile={{ avatar_emoji: emoji, avatar_color: color, avatar_url: photo }} size={84} presence={p ? presenceOf(p) : undefined} />
           <div className="avatar-overlay">
             <button className="ao-text" data-cuelume-open onClick={() => setAvatarPop('menu')}>
               Change avatar

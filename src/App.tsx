@@ -55,7 +55,7 @@ import { bindKey, useAssistant } from './lib/useAssistant'
 import { loadNeural } from './lib/neuralVoice'
 import { demoStt, loadStt, setSttModel, sttDeferred, useSttStatus } from './lib/speechToText'
 import { llmInstalled, loadLlm } from './lib/localBrain'
-import { AlertIcon, alertTone } from './island/AlertIcon'
+import { AlertIcon, WithIcons, alertTone } from './island/AlertIcon'
 import {
   DEFAULT_APPS,
   DEMO_APPS,
@@ -75,7 +75,7 @@ import { play, playChime, useSoundSetup } from './lib/sound'
 import { cachedWeather } from './lib/weather'
 import { WeatherIcon, isNight } from './widgets/WeatherIcon'
 import { shownPresence } from './lib/presence'
-import { GROUPS, PAGES, POMO_MIN, SHORT, type IslandAlert, type PomodoroState, type StopwatchState, type Tab, type TimerState, type Todo } from './types'
+import { GROUPS, PAGES, POMO_MIN, SHORT, type IslandAlert, type PomodoroState, type PomoPhase, type StopwatchState, type Tab, type TimerState, type Todo } from './types'
 import './App.css'
 
 // loaded once at startup: building a fresh Audio per message re-fetches and re-decodes the file, which is what made the sound lag
@@ -142,7 +142,7 @@ function LiveText({ text, k }: { text: string; k: string | number }) {
           animate={{ opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.28 } }}
           exit={{ opacity: 0, y: -8, filter: 'blur(4px)', transition: { duration: 0.16 } }}
         >
-          {text}
+          <WithIcons text={text} />
         </motion.span>
       </AnimatePresence>
     </span>
@@ -242,6 +242,9 @@ export default function App() {
   const [hidden, setHidden] = useState(false)
   const updater = useUpdater()
   const [pomo, setPomo] = useState<PomodoroState | null>(null)
+  // the pill flashes for a few seconds when a break or a focus session begins
+  const [pomoFlash, setPomoFlash] = useState<PomoPhase | null>(null)
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [dragging, setDragging] = useState(false)
   const [privacy, setPrivacy] = useState<{ mic: string | null; camera: string | null }>({ mic: null, camera: null })
   const clipboard = useClipboard({
@@ -611,12 +614,15 @@ export default function App() {
       // a finished phase says so out loud: a falling chime to rest, a rising one to get back to work
       if (!announce) return
       playChime(next.phase === 'focus' ? 'focus' : next.phase === 'long' ? 'long' : 'rest')
+      setPomoFlash(next.phase)
+      clearTimeout(flashTimer.current)
+      flashTimer.current = setTimeout(() => setPomoFlash(null), 5000)
       pushAlert(
         next.phase === 'focus'
-          ? { icon: '🎯', text: 'Back to focus', sub: `${taskRef.current ? `${taskRef.current}, session` : 'Session'} ${(next.done % 4) + 1} of 4 starts now, ${POMO_MIN.focus} min` }
+          ? { icon: 'pomo:focus', text: 'Back to focus', sub: `${taskRef.current ? `${taskRef.current}, session` : 'Session'} ${(next.done % 4) + 1} of 4 starts now, ${POMO_MIN.focus} min` }
           : next.phase === 'long'
-            ? { icon: '☕', text: 'Long break, you earned it', sub: `Four sessions done. Rest for ${POMO_MIN.long} min` }
-            : { icon: '☕', text: 'Time for a break', sub: `You focused for ${POMO_MIN.focus} min. Rest for ${POMO_MIN.break}` },
+            ? { icon: 'pomo:break', text: 'Long break, you earned it', sub: `Four sessions done. Rest for ${POMO_MIN.long} min` }
+            : { icon: 'pomo:break', text: 'Time for a break', sub: `You focused for ${POMO_MIN.focus} min. Rest for ${POMO_MIN.break}` },
       )
     },
     [pushAlert, endStudy, beginStudy],
@@ -1094,6 +1100,8 @@ export default function App() {
   // the lyric line when the pill shows lyrics, otherwise the weather or the clock
   const live = playing && track ? idleText || clock : ''
   const peekText = playing && track ? lyricText || `${track.title} · ${track.artist}` : ''
+  // in lyrics mode hovering the pill opens a taller one: the cover and the lines around the current one
+  const lyricCard = settings.idle === 'lyrics' && showLyricPeek
 
   // hovering the island while a call rings shows who is calling, with answer and decline
   const caller = ringing && !groupRing ? social.friends.find((f) => f.profile.id === activeCall.state.peer) : undefined
@@ -1189,11 +1197,12 @@ export default function App() {
         return voiceRows ? { w: 360, h: 30 + 12 + voiceRows * 28, r: 16 } : { w: 360, h: 30, r: 12 }
       case 'peek':
         if (dlRows) return { w: 460, h: 14 + dlRows * 28, r: 18 }
+        if (lyricCard) return { w: 460, h: 112, r: 26 }
         return { w: peekW, h: 44, r: 16 }
       default:
         return { w: idleW, h: 40, r: 14 }
     }
-  }, [mode, fs, settings.scale, expandedHeight, settings.cardW, idleW, peekW, updating, alert?.kind, alert?.avatar, alert?.nowPlaying, voiceRows, dlRows, assistant.state.phase, assistant.state.heard, asLen, assistant.state.actions.length])
+  }, [mode, fs, settings.scale, expandedHeight, settings.cardW, idleW, peekW, lyricCard, updating, alert?.kind, alert?.avatar, alert?.nowPlaying, voiceRows, dlRows, assistant.state.phase, assistant.state.heard, asLen, assistant.state.actions.length])
 
   const remaining = timer ? Math.max(0, (timer.endsAt - now) / 1000) : 0
   const bubble = timer
@@ -1581,7 +1590,7 @@ export default function App() {
             {playing && track && <Bars active hue={track.hue} />}
             {timer && <Ring fraction={remaining / (timer.total / 1000)} size={16} stroke={2.5} />}
             <b className="xtop-time">{clock}</b>
-            <button className="xtop-gear" aria-label="Settings" title="Settings" data-cuelume-tap onClick={(e) => { e.stopPropagation(); void openSettingsWindow() }}>
+            <button className="xtop-gear" aria-label="Settings" title="Settings" data-cuelume-tap onClick={(e) => { e.stopPropagation(); setExpanded(false); void openSettingsWindow() }}>
               <SettingsIcon size={15} strokeWidth={2.2} aria-hidden />
               {updater.state.s === 'available' && <i className="rail-dot" />}
             </button>
@@ -1949,6 +1958,27 @@ export default function App() {
           {openDeadlines.length > dlShown.length && <li className="more">+{openDeadlines.length - dlShown.length} more</li>}
         </ul>
       )
+    } else if (lyricCard && track?.lyrics) {
+      contentKey = 'peek-lyrics'
+      const rows = [-1, 0, 1, 2].map((o) => ({ o, i: lyricIdx + o })).filter((r) => r.i >= 0 && r.i < track.lyrics!.length)
+      content = (
+        <div className="peek-lyrics">
+          <Art track={track} size={84} />
+          <div className="pl-lines">
+            {rows.map((r) => (
+              <motion.div
+                key={r.i}
+                layout="position"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0, transition: { duration: 0.28 } }}
+                className={`pl-line ${r.o === 0 ? 'now' : r.o === 1 ? 'next' : ''}`}
+              >
+                {track.lyrics![r.i].text || '♪'}
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      )
     } else if (peekText && track) {
       contentKey = 'peek-live'
       content = (
@@ -1996,7 +2026,7 @@ export default function App() {
           <>
             {playing && track && settings.idleBars && !idleLyric && <Bars active hue={track.hue} />}
             {weatherGlyph}
-            <span className={`idle-lyric ${studyStatus ? `st-${studyStatus.kind}` : ''}`}>{idleText}</span>
+            <span className={`idle-lyric ${studyStatus ? `st-${studyStatus.kind}` : ''}`}><WithIcons text={idleText} /></span>
             
             {unreadCount > 0 && <span className="dot unread-dot" title={`${unreadCount} unread message${unreadCount > 1 ? 's' : ''}`} />}
             {privacy.camera && <span className="dot cam" title={`Camera: ${privacy.camera}`} />}
@@ -2098,6 +2128,7 @@ export default function App() {
         intro={intro}
         ringing={incomingCall}
         glow={glowFor}
+        flash={pomoFlash}
         glowLevel={assistant.level}
       >
         {content}
@@ -2170,6 +2201,18 @@ export default function App() {
             <button onClick={() => onSkip(1)}>Next song</button>
             <button onClick={() => startTimer(0.25)}>15 s timer</button>
             <button onClick={() => advancePomo(pomo ?? { phase: 'break', done: 0 })}>Pomodoro phase</button>
+            {/* opens the Timer page and switches phase there, so the ring animation plays in view */}
+            <button
+              onClick={() => {
+                setExpanded(true)
+                setTab('timer')
+                setClockMode('pomodoro')
+                if (!pomo) startPomo()
+                setTimeout(() => advancePomo(pomo ?? { phase: 'focus', done: 0 }), 1100)
+              }}
+            >
+              Pomodoro animation
+            </button>
           </div>
           <div className="demo-row">
             <span>Privacy</span>

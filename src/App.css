@@ -2847,6 +2847,42 @@ button.ao-text:hover {
 .peek-live .live-line {
   font-size: 13.5px;
 }
+/* hovering the pill in lyrics mode: a big cover and the lines around the current one */
+.peek-lyrics {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px;
+}
+.peek-lyrics > .art {
+  flex: none;
+  border-radius: 14px;
+}
+.pl-lines {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+}
+.pl-line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.4);
+}
+.pl-line.next {
+  color: rgba(255, 255, 255, 0.6);
+}
+.pl-line.now {
+  font-size: 17px;
+  font-weight: 600;
+  color: #fff;
+}
 .live-dots {
   flex: none;
   display: flex;
@@ -3586,6 +3622,45 @@ button.ao-text:hover {
 /* someone is calling: the pill glows in the accent colour until it is answered */
 .stage.ringing .outline-layer {
   animation: pill-glow 1.3s ease-in-out infinite;
+}
+.inline-icon {
+  display: inline-block;
+  vertical-align: -3px;
+  margin-right: 6px;
+  line-height: 0;
+}
+
+/* a break or a focus session begins: the pill flashes in that phase's colour for a few seconds */
+.stage.pomo-flash {
+  /* focus is the tomato's red; the accent colour is often too close to the page behind the island to show */
+  --flash: #ff5c4d;
+}
+.stage.flash-break {
+  --flash: #38bdf8;
+}
+.stage.flash-long {
+  --flash: #c084fc;
+}
+/* 5 s, matching the timer in App.tsx: the glow rises from nothing, holds steady with a gentle ripple, then fades away */
+.stage.pomo-flash .outline-layer {
+  animation: pill-flash 5s ease-in-out both;
+}
+@keyframes pill-flash {
+  0% {
+    filter: drop-shadow(0 0 0 transparent);
+  }
+  12%,
+  48%,
+  84% {
+    filter: drop-shadow(0 0 5px var(--flash)) drop-shadow(0 0 16px var(--flash)) drop-shadow(0 0 34px color-mix(in srgb, var(--flash) 85%, transparent));
+  }
+  30%,
+  66% {
+    filter: drop-shadow(0 0 4px var(--flash)) drop-shadow(0 0 12px color-mix(in srgb, var(--flash) 85%, transparent)) drop-shadow(0 0 24px color-mix(in srgb, var(--flash) 55%, transparent));
+  }
+  100% {
+    filter: drop-shadow(0 0 0 transparent);
+  }
 }
 @keyframes pill-glow {
   0%,
@@ -9595,48 +9670,43 @@ button.soc-row:hover {
 /* ---------- profile rework: banner hero, grouped sections ---------- */
 .profile-card.hero {
   position: relative;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 0 14px 16px;
-  overflow: hidden;
-  text-align: center;
+  gap: 16px;
+  padding: 14px 16px;
+  text-align: left;
 }
-.hero-banner,
-.pv-banner {
-  align-self: stretch;
-  flex: none;
-  height: 64px;
-  margin: 0 -14px;
-  background:
-    radial-gradient(120% 140% at 15% 0%, color-mix(in srgb, var(--hero) 85%, #fff) 0%, transparent 60%),
-    linear-gradient(135deg, var(--hero), color-mix(in srgb, var(--hero) 40%, #000));
-  opacity: 0.9;
+.profile-card.hero .avatar-edit,
+.profile-card.hero .avatar {
+  width: 84px;
+  height: 84px;
 }
+/* the round clip belongs to the hover layer, so the availability dot on the avatar's edge stays whole */
 .profile-card.hero .avatar-edit {
-  margin-top: -46px;
+  overflow: visible;
+}
+.profile-card.hero .avatar-overlay {
   border-radius: 50%;
-  box-shadow: 0 0 0 4px var(--island-bg), 0 6px 18px rgb(0 0 0 / 0.35);
 }
 .profile-card.hero .profile-id {
-  align-items: center;
-  margin-top: 6px;
+  align-items: flex-start;
+  gap: 2px;
 }
 .profile-card.hero .profile-id b {
   font-size: 18px;
 }
 .profile-card.hero .profile-status {
-  margin-top: 4px;
+  margin-top: 6px;
   padding: 3px 10px;
   border-radius: 999px;
   background: rgb(var(--fg-rgb) / 0.1);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .hero-out {
   position: absolute;
-  top: 10px;
-  right: 10px;
-  background: rgb(0 0 0 / 0.35);
-  backdrop-filter: blur(6px);
+  top: 12px;
+  right: 12px;
 }
 .field.sect {
   padding: 12px 14px;
@@ -9651,19 +9721,31 @@ button.soc-row:hover {
 
 /* someone else's profile */
 .profile-view {
-  justify-content: flex-start;
-  padding: 0 24px 12px;
-  gap: 4px;
+  justify-content: safe center;
+  align-items: stretch;
+  padding: 16px 24px;
+  gap: 10px;
+  text-align: left;
 }
-.pv-banner {
-  align-self: stretch;
-  margin: 0 -24px;
-  height: 52px;
+.pv-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-right: 28px;
 }
 .pv-face {
-  margin-top: -34px;
+  flex: none;
   border-radius: 50%;
-  box-shadow: 0 0 0 4px var(--island-bg), 0 8px 22px rgb(0 0 0 / 0.4);
+}
+.pv-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.pv-info .pv-name {
+  margin-top: 0;
 }
 .pv-presence {
   display: inline-flex;

@@ -41,6 +41,8 @@ interface Props {
   ringing?: boolean
   /** the assistant is awake: the outline glows in a way that matches what it is doing */
   glow?: 'listening' | 'thinking' | 'speaking' | 'error' | null
+  /** a Pomodoro phase just began: the outline flashes in that phase's colour for a few seconds */
+  flash?: 'focus' | 'break' | 'long' | null
   /** 0-1 microphone / voice loudness, drives the listening glow without re-rendering */
   glowLevel?: MotionValue<number>
   /**
@@ -121,7 +123,7 @@ function notchPath(w: number, h: number, r: number, floating: boolean, docked = 
  * pill crisply on top with proper curves, and the content layer sits above, unfiltered,
  * so text stays sharp.
  */
-export function Island({ shape, contentKey, children, bubble, onClick, onHover, spring, floating = false, dragHandlers, intro = 0, offset = { x: 0, y: 0 }, centered = false, ringing = false, glow = null, glowLevel, dock = null }: Props) {
+export function Island({ shape, contentKey, children, bubble, onClick, onHover, spring, floating = false, dragHandlers, intro = 0, offset = { x: 0, y: 0 }, centered = false, ringing = false, glow = null, flash = null, glowLevel, dock = null }: Props) {
   const SPRING = { type: 'spring', ...spring } as const
   const bubbleX = bubble?.split ? shape.w / 2 + BUBBLE / 2 + 4 : 0
 
@@ -181,7 +183,7 @@ export function Island({ shape, contentKey, children, bubble, onClick, onHover, 
 
   return (
     <motion.div
-      className={`stage ${ringing ? 'ringing' : ''} ${glow ? `glow glow-${glow}` : ''}`}
+      className={`stage ${ringing ? 'ringing' : ''} ${glow ? `glow glow-${glow}` : ''} ${flash ? `pomo-flash flash-${flash}` : ''}`}
       style={{ translate: enterT, ...(glowLevel ? ({ '--level': glowLevel } as object) : {}) }}
     >
       <div className="goo-layer">
