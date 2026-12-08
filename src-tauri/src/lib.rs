@@ -71,6 +71,20 @@ static OFFSET: Mutex<(f64, f64)> = Mutex::new((0.0, 0.0));
 /// grows upwards from the work area's bottom edge, and the vertical offset is ignored.
 static BOTTOM: AtomicBool = AtomicBool::new(false);
 
+/// A number that changes whenever the clipboard's contents change, so the frontend can skip
+/// reading it (a copied picture is megabytes) when nothing new was copied. 0 = unknown.
+#[tauri::command]
+fn clipboard_seq() -> u32 {
+    #[cfg(windows)]
+    {
+        unsafe { windows::Win32::System::DataExchange::GetClipboardSequenceNumber() }
+    }
+    #[cfg(not(windows))]
+    {
+        0
+    }
+}
+
 /// Seconds since the last keyboard or mouse input anywhere on the computer (drives the automatic Idle status).
 #[tauri::command]
 fn idle_seconds() -> u64 {
@@ -406,6 +420,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             set_hit_area,
             idle_seconds,
+            clipboard_seq,
             set_window_size,
             set_monitor,
             set_offset,

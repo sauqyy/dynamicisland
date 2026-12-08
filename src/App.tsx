@@ -166,7 +166,9 @@ function clockText(d: Date, clock24: boolean) {
 }
 
 export default function App() {
-  const { track, playing, position, toggle, seek, skip } = useMedia()
+  // true while the media page is open: the playback position then ticks finely
+  const mediaFine = useRef(false)
+  const { track, playing, position, toggle, seek, skip } = useMedia(mediaFine)
   const { settings, update, adopt } = useSettings()
   const assistant = useAssistant({
     enabled: settings.assistant,
@@ -273,6 +275,7 @@ export default function App() {
   const [hovered, setHovered] = useState(false)
   const [intro, setIntro] = useState(0) // bumped by the demo's Replay intro button
   const [tab, setTab] = useState<Tab>(loadTab)
+  mediaFine.current = expanded && tab === 'media'
   const [pos, setPos] = useState({ x: settings.posX, y: settings.posY })
   const [moving, setMoving] = useState(false)
   // docked on the taskbar, growing upwards; and where the taskbar starts, in px from the top of the window

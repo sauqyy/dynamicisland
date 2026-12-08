@@ -44,7 +44,7 @@ const DEMO_INFO: NativeMedia = {
  * The currently playing track. Native: from the Windows media session (Spotify, browser, ...),
  * with lyrics looked up on LRCLIB. Browser: a fake looping demo track.
  */
-export function useMedia() {
+export function useMedia(fineRef?: { readonly current: boolean }) {
   const [info, setInfo] = useState<NativeMedia | null>(IS_TAURI ? null : DEMO_INFO)
   const [art, setArt] = useState<{ id: string; url: string } | null>(null)
   const [lyrics, setLyrics] = useState<{ id: string; lines: LyricLine[] | null } | null>(
@@ -57,6 +57,7 @@ export function useMedia() {
 
   const resync = useCallback((pos: number, playing: boolean) => {
     sync.current = { pos, at: performance.now(), playing }
+    setPosition(pos)
   }, [])
 
   // native events
@@ -87,9 +88,16 @@ export function useMedia() {
     return () => ctrl.abort()
   }, [trackId])
 
-  // local clock between events
+  const [demoPlaying, setDemoPlaying] = useState(true)
+  const playing = IS_TAURI ? (info?.playing ?? false) : demoPlaying
+
+  // local clock between events. Every position update re-renders the whole island, so it only
+  // runs while something plays, and only goes fine-grained (10/s) when the media page is open;
+  // otherwise 4/s is plenty to keep the lyric line in step.
   const duration = info?.duration ?? 0
   useEffect(() => {
+    if (!playing) return
+    let last = -1
     const id = setInterval(() => {
       const s = sync.current
       let p = s.pos + (s.playing ? (performance.now() - s.at) / 1000 : 0)
@@ -100,13 +108,13 @@ export function useMedia() {
           p = 0
         }
       }
+      const step = fineRef?.current === false ? Math.floor(p * 4) : -2
+      if (step !== -2 && step === last) return
+      last = step
       setPosition(p)
-    }, 50)
+    }, 100)
     return () => clearInterval(id)
-  }, [duration, resync])
-
-  const [demoPlaying, setDemoPlaying] = useState(true)
-  const playing = IS_TAURI ? (info?.playing ?? false) : demoPlaying
+  }, [duration, resync, playing, fineRef])
 
   const toggle = useCallback(() => {
     const now = sync.current.pos + (sync.current.playing ? (performance.now() - sync.current.at) / 1000 : 0)

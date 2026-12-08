@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { readImage, readText, writeImage, writeText } from '@tauri-apps/plugin-clipboard-manager'
 import { Image } from '@tauri-apps/api/image'
+import { invoke } from '@tauri-apps/api/core'
 import { IS_TAURI } from './useMedia'
 
 const MAX_ITEMS = 10
@@ -69,7 +70,12 @@ export function useClipboard({ paused, autoClearMin, skipSecrets }: ClipOptions)
           ? cur
           : [item, ...cur.filter((c) => c.text !== item.text)].slice(0, MAX_ITEMS),
       )
+    let seq = -1
     const poll = async () => {
+      // skip the read when the clipboard hasn't changed (0 = this platform can't tell)
+      const now = await invoke<number>('clipboard_seq').catch(() => 0)
+      if (stopped || (now !== 0 && now === seq)) return
+      seq = now
       let text: string | undefined
       try {
         text = (await readText())?.trim()
