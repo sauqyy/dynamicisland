@@ -45,6 +45,8 @@ interface Props {
   flash?: 'focus' | 'break' | 'long' | null
   /** 0-1 microphone / voice loudness, drives the listening glow without re-rendering */
   glowLevel?: MotionValue<number>
+  /** moved by the drag spring every frame without re-rendering; `offset` still sets it when it changes */
+  liveOffset?: { x: MotionValue<number>; y: MotionValue<number> }
   /**
    * docked on the taskbar: `line` is the top of the taskbar in px from the top of the window, and
    * the island rests its lower edge there and grows upwards; `scale` is the island's size setting
@@ -123,7 +125,7 @@ function notchPath(w: number, h: number, r: number, floating: boolean, docked = 
  * pill crisply on top with proper curves, and the content layer sits above, unfiltered,
  * so text stays sharp.
  */
-export function Island({ shape, contentKey, children, bubble, onClick, onHover, spring, floating = false, dragHandlers, intro = 0, offset = { x: 0, y: 0 }, centered = false, ringing = false, glow = null, flash = null, glowLevel, dock = null }: Props) {
+export function Island({ shape, contentKey, children, bubble, onClick, onHover, spring, floating = false, dragHandlers, intro = 0, offset = { x: 0, y: 0 }, centered = false, ringing = false, glow = null, flash = null, glowLevel, dock = null, liveOffset }: Props) {
   const SPRING = { type: 'spring', ...spring } as const
   const bubbleX = bubble?.split ? shape.w / 2 + BUBBLE / 2 + 4 : 0
 
@@ -157,8 +159,10 @@ export function Island({ shape, contentKey, children, bubble, onClick, onHover, 
     return () => c.stop()
   }, [enterY, intro])
   // the drag offset follows the pointer directly; going fullscreen eases it to zero on the Animation spring
-  const offX = useMotionValue(offset.x)
-  const offY = useMotionValue(offset.y)
+  const ownX = useMotionValue(offset.x)
+  const ownY = useMotionValue(offset.y)
+  const offX = liveOffset?.x ?? ownX
+  const offY = liveOffset?.y ?? ownY
   useLayoutEffect(() => {
     offX.set(offset.x)
     offY.set(offset.y)

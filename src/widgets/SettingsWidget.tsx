@@ -724,6 +724,13 @@ export function SettingsWidget({ settings, update, updater, fullscreen, onFullsc
         </div>
         <div className="row">
           <span>
+            Lyrics on the desktop
+            <small className="set-note block">A small card with five lines of the song's lyrics that stays on top of your desktop. Drag it anywhere</small>
+          </span>
+          <Toggle on={settings.desktopLyrics} onChange={(v) => update({ desktopLyrics: v })} />
+        </div>
+        <div className="row">
+          <span>
             Lyrics during Pomodoro
             <small className="set-note block">While a focus session or a break runs and a song with lyrics plays, the pill shows the lyric line next to the phase and the time left</small>
           </span>

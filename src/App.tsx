@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { convertFileSrc, invoke } from '@tauri-apps/api/core'
 import { meetingLabel, nextMeeting, upcoming as upcomingMeetings, useCalendar } from './lib/calendar'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { listen } from '@tauri-apps/api/event'
-import { AnimatePresence, motion, useDragControls } from 'motion/react'
+import { AnimatePresence, motion, useDragControls, useMotionValue } from 'motion/react'
 import { PAGE_VARIANTS } from './lib/pageAnim'
 import { GooFilter, Island, type Shape } from './island/Island'
 import { Art, MediaWidget } from './widgets/MediaWidget'
@@ -14,6 +14,9 @@ import { TodoWidget } from './widgets/TodoWidget'
 import { useUpdater } from './lib/useUpdater'
 import { Settings as SettingsIcon } from 'lucide-react'
 import { openSettingsWindow } from './lib/settingsWindow'
+import { closeLyricsWindow, openLyricsWindow } from './lib/lyricsWindow'
+import { emit, listen as listenEvent } from '@tauri-apps/api/event'
+import { EMPTY_LYRICS, LyricsMini, lyricRows, type LyricsMiniState } from './widgets/LyricsMini'
 import { getVersion } from '@tauri-apps/api/app'
 import { CHANGELOG, releaseToShow, type Release } from './lib/changelog'
 import { SettingsWidget } from './widgets/SettingsWidget'
@@ -327,9 +330,13 @@ export default function App() {
     // the page that is leaving reports null; the one arriving takes over the observer
     if (!el) return
     fitObserver.current?.disconnect()
-    fitObserver.current = new ResizeObserver(() => setPageH(el.offsetHeight))
+    // an empty page (still being built, see bodyReady) keeps the last height, so the card doesn't shrink and grow back
+    const report = () => {
+      if (el.childElementCount) setPageH(el.offsetHeight)
+    }
+    fitObserver.current = new ResizeObserver(report)
     fitObserver.current.observe(el)
-    setPageH(el.offsetHeight)
+    report()
   }, [])
   const alertId = useRef(0)
   const tabRef = useRef(tab)
@@ -360,7 +367,17 @@ export default function App() {
   const fsRef = useRef(fs)
   fsRef.current = fs
   const posRef = useRef(pos)
-  posRef.current = pos
+  // while dragging, posRef runs ahead of the `pos` state (which only catches up now and then), so a render in between
+  // must not pull it back: it follows the state only when the state itself changes
+  const posSeen = useRef(pos)
+  if (posSeen.current !== pos) {
+    posSeen.current = pos
+    posRef.current = pos
+  }
+  // the island's drag offset, moved every frame without re-rendering the app
+  const liveX = useMotionValue(pos.x)
+  const liveY = useMotionValue(pos.y)
+  const liveOffset = useMemo(() => ({ x: liveX, y: liveY }), [liveX, liveY])
 
   const enterFullscreen = useCallback(async () => {
     if (!IS_TAURI) {
@@ -1410,16 +1427,22 @@ export default function App() {
     }
     const next = { x: Math.round(m.pos.x), y: Math.max(0, Math.round(m.pos.y)) }
     if (next.x !== posRef.current.x || next.y !== posRef.current.y) {
-      setPos(next)
+      // only the motion values move each frame; the app re-renders when the island starts or stops floating
+      const wasFloating = posRef.current.y > 2
+      posRef.current = next
+      liveX.set(next.x)
+      liveY.set(next.y)
+      if (wasFloating !== next.y > 2) setPos(next)
       invoke('set_offset', { x: next.x, y: next.y }).catch(() => {})
     }
     if (moving || m.held) {
       m.raf = requestAnimationFrame(stepSpring)
     } else {
       m.raf = 0
+      setPos(next)
       update({ posX: next.x, posY: next.y, posBottom: m.magBottom })
     }
-  }, [update])
+  }, [update, liveX, liveY])
 
   const glideTo = useCallback(
     (x: number, y: number, held: boolean) => {
@@ -1516,6 +1539,52 @@ export default function App() {
     : undefined
 
   let content: React.ReactNode
+  // The lyrics card on the desktop: five lines around the current one, sent to its own window.
+  // The last state is kept so a window that opens (or reopens) later gets it straight away.
+  const lyricsState = useMemo<LyricsMiniState>(() => {
+    if (!track) return EMPTY_LYRICS
+    return {
+      rows: track.lyrics ? lyricRows(track.lyrics, lyricIdx) : [],
+      note: track.lyricsLoading ? 'Finding lyrics…' : 'No synced lyrics for this song',
+      title: track.title,
+      artist: track.artist,
+      hue: track.hue,
+      playing,
+    }
+    // the rows only change when the current line does, not on every tick of the position
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [track?.id, track?.lyrics, track?.lyricsLoading, track?.title, track?.artist, track?.hue, lyricIdx, playing])
+  const lyricsStateRef = useRef(lyricsState)
+  lyricsStateRef.current = lyricsState
+  useEffect(() => {
+    if (!IS_TAURI) return
+    if (settings.desktopLyrics) void openLyricsWindow()
+    else void closeLyricsWindow()
+  }, [settings.desktopLyrics])
+  useEffect(() => {
+    if (!IS_TAURI || !settings.desktopLyrics) return
+    void emit('lyrics-state', lyricsState)
+  }, [settings.desktopLyrics, lyricsState])
+  useEffect(() => {
+    if (!IS_TAURI) return
+    const offs = [
+      // the window finished loading and asks what to show
+      listenEvent('lyrics-ready', () => void emit('lyrics-state', lyricsStateRef.current)),
+      // the card's own close button
+      listenEvent('lyrics-closed', () => update({ desktopLyrics: false })),
+    ]
+    return () => offs.forEach((o) => void o.then((f) => f()))
+  }, [update])
+
+  // Opening the card starts its spring right away; the page inside is built in a background render that
+  // yields to the animation, so a heavy page (chat, profile, weather) no longer stalls the first frames.
+  const isExpanded = mode === 'expanded'
+  const [bodyReady, setBodyReady] = useState(false)
+  useEffect(() => {
+    if (isExpanded) startTransition(() => setBodyReady(true))
+    else setBodyReady(false)
+  }, [isExpanded])
+
   let contentKey: string
 
   if (mode === 'assistant') {
@@ -1632,6 +1701,7 @@ export default function App() {
                 : {})}
             >
             <div className="page-fit" ref={fitRef}>
+            {bodyReady && (<>
             {tab === 'astra' && (
               <AstraChatWidget
                 chat={assistant.chat}
@@ -1654,6 +1724,8 @@ export default function App() {
                 onToggle={toggle}
                 onSeek={seek}
                 onSkip={onSkip}
+                desktopLyrics={settings.desktopLyrics}
+                onDesktopLyrics={(on) => update({ desktopLyrics: on })}
               />
             )}
             {tab === 'timer' && (
@@ -1747,6 +1819,7 @@ export default function App() {
             )}
             {tab === 'profile' && <ProfileWidget auth={auth} settings={settings} update={update} onHold={setHoldOpen} />}
             {tab === 'settings' && <SettingsWidget settings={settings} update={update} updater={updater} fullscreen={Boolean(fs)} onFullscreen={toggleFullscreen} />}
+            </>)}
             </div>
             </motion.div>
           </AnimatePresence>
@@ -2105,6 +2178,7 @@ export default function App() {
         bubble={bubble}
         floating={!docked && pos.y > 2}
         offset={pos}
+        liveOffset={liveOffset}
         dock={dockAt}
         centered={Boolean(fs)}
         dragHandlers={dragHandlers}
@@ -2148,6 +2222,12 @@ export default function App() {
         {content}
       </Island>
 
+      {/* the browser has no second window, so the desktop lyrics card floats in the corner instead */}
+      {!IS_TAURI && settings.desktopLyrics && (
+        <div className="dl-demo">
+          <LyricsMini state={lyricsState} onClose={() => update({ desktopLyrics: false })} />
+        </div>
+      )}
       {!IS_TAURI && demoSettings && (
         <div className="demo-win" onClick={(e) => e.stopPropagation()}>
           <div className="demo-win-bar">

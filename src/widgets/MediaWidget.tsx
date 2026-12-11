@@ -36,6 +36,9 @@ interface Props {
   onToggle: () => void
   onSeek: (t: number) => void
   onSkip: (dir: -1 | 1) => void
+  /** is the lyrics card on the desktop open, and a way to switch it */
+  desktopLyrics?: boolean
+  onDesktopLyrics?: (on: boolean) => void
 }
 
 /**
@@ -95,7 +98,7 @@ function Lyrics({ track, idx, onSeek, lyricOffset }: { track: Track; idx: number
   )
 }
 
-export function MediaWidget({ track, position, lyricOffset = 0, playing, onToggle, onSeek, onSkip }: Props) {
+export function MediaWidget({ track, position, lyricOffset = 0, playing, onToggle, onSeek, onSkip, desktopLyrics, onDesktopLyrics }: Props) {
   const barRef = useRef<HTMLDivElement>(null)
   const [seeking, setSeeking] = useState(false)
 
@@ -208,7 +211,19 @@ export function MediaWidget({ track, position, lyricOffset = 0, playing, onToggl
           <button className="np2-skip" onClick={() => onSkip(1)} aria-label="Next" data-cuelume-tap data-cuelume-emphasis="subtle">
             <SkipForward size={17} fill="currentColor" aria-hidden />
           </button>
-          <span className="np2-hint">{track.lyrics ? 'Click a lyric line to jump to it' : ''}</span>
+          {onDesktopLyrics ? (
+            <button
+              className={`chip np2-desk ${desktopLyrics ? 'on' : ''}`}
+              aria-pressed={desktopLyrics}
+              title="Show the lyrics on the desktop"
+              data-cuelume-toggle
+              onClick={() => onDesktopLyrics(!desktopLyrics)}
+            >
+              {desktopLyrics ? 'Hide lyrics on desktop' : 'Show lyrics on desktop'}
+            </button>
+          ) : (
+            <span className="np2-hint">{track.lyrics ? 'Click a lyric line to jump to it' : ''}</span>
+          )}
         </div>
       </div>
 
