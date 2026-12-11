@@ -7,6 +7,14 @@ export interface Release {
 /** Newest first. Add an entry here when you bump the version; it shows once in the island after the update installs. */
 export const CHANGELOG: Release[] = [
   {
+    version: '0.9.6',
+    title: 'Lyrics on your desktop',
+    items: [
+      'A small card with five lines of the song can float on your desktop. Turn it on from Now Playing or from Settings > Pill, and drag it anywhere.',
+      'The island opens more smoothly, and dragging it takes less work.',
+    ],
+  },
+  {
     version: '0.9.5',
     title: 'Lyrics while you focus',
     items: [
