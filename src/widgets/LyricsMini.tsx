@@ -1,5 +1,7 @@
+import { useRef } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { X } from 'lucide-react'
+import { useHoverAway } from '../lib/useHoverAway'
 
 /** What the desktop lyrics show: the lines around the current one, or a short note when there are none. */
 export interface LyricsMiniState {
@@ -25,11 +27,19 @@ export function lyricRows(lines: { text: string }[], idx: number): LyricsMiniSta
   return rows
 }
 
-/** A small card of synced lyrics for the desktop: the current line large and bright, the others fading away. */
+/** the strip at the top (the title and the close button) that stays when the pointer is over the card */
+const HANDLE = 30
+
+/**
+ * A small card of synced lyrics for the desktop: the current line large and bright, the others fading away.
+ * Move the pointer onto the lyrics and the card steps aside (see useHoverAway).
+ */
 export function LyricsMini({ state, onClose }: { state: LyricsMiniState; onClose?: () => void }) {
   const { rows, note, title, artist, hue, playing } = state
+  const ref = useRef<HTMLDivElement>(null)
+  const away = useHoverAway(ref, HANDLE)
   return (
-    <div className="dl" style={{ ['--dl-hue' as string]: hue }}>
+    <div ref={ref} className={`dl ${away ? 'away' : ''}`} style={{ ['--dl-hue' as string]: hue }}>
       <div className="dl-top" data-tauri-drag-region>
         <span className="dl-title" data-tauri-drag-region>
           <i className={playing ? 'on' : ''} />
